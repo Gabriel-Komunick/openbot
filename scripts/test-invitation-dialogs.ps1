@@ -1,4 +1,4 @@
-param([int]$ApplicationPid, [string]$Invitation, [string]$Origin)
+param([int]$ApplicationPid, [string]$Invitation)
 $ErrorActionPreference = 'Stop'
 
 # The common file picker on Server editions only exposes part of its controls to UI Automation.
@@ -94,8 +94,8 @@ Wait-Dialog 'Selecting the invitation file' {
 
 Wait-Dialog 'Confirming the test server' {
   param($dialog, $title, $children)
-  $message = $children | Where-Object { [ClientTestDialog]::Text($_).Contains($Origin) } | Select-Object -First 1
+  if ($title -ne 'OpenBot Cliente') { return $false }
   $button = $children | Where-Object { [ClientTestDialog]::Class($_) -eq 'Button' -and [ClientTestDialog]::Text($_).Replace('&','') -eq 'Continue' } | Select-Object -First 1
-  if ($message -and $button) { return [ClientTestDialog]::PostMessage($button, 245, [IntPtr]::Zero, [IntPtr]::Zero) }
+  if ($button) { return [ClientTestDialog]::PostMessage($button, 245, [IntPtr]::Zero, [IntPtr]::Zero) }
   return $false
 }

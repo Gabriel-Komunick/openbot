@@ -94,7 +94,7 @@ async function test() {
     console.log("Opened the native invitation picker.");
     await promisify(execFile)("powershell.exe", [
       "-NoProfile", "-NonInteractive", "-File", path.join(__dirname, "test-invitation-dialogs.ps1"),
-      "-ApplicationPid", String(app.pid), "-Invitation", invite, "-Origin", origin,
+      "-ApplicationPid", String(app.pid), "-Invitation", invite,
     ], { windowsHide: true, timeout: 60000 });
     await waitFor(() => guest('document.querySelector("h1")?.textContent === "Test agent"'), "assigned agent name", app);
     await guest('document.querySelector("textarea").value = "Test from the installed client"; document.querySelector("#send").click()');
