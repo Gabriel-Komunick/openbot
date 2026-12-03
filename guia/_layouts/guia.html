@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · Guia para Windows</title>
+  <meta name="description" content="Guia ilustrado do OpenBot Cliente para Windows. Configure um bot, compartilhe o convite e comece a conversar.">
+  <meta name="theme-color" content="#163c32">
+  <link rel="icon" href="./imagens/openbot.png">
+  <link rel="stylesheet" href="./guia.css">
+</head>
+<body id="inicio">
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="bar"><div class="bar-inner">
+    <a class="brand" href="#inicio"><img src="./imagens/openbot.png" width="36" height="36" alt="">OpenBot Cliente</a>
+    <a class="repo" href="https://github.com/Gabriel-Komunick/openbot">Repositório no GitHub</a>
+  </div></header>
+  <div class="shell">
+    {% capture indice %}
+      <ul>
+        <li><a href="#instalar">Instalar no Windows</a></li>
+        <li><a href="#configurar">Configurar o administrador</a></li>
+        <li><a href="#criar">Criar ou escolher o bot</a></li>
+        <li><a href="#convidar">Gerar o convite</a></li>
+        <li><a href="#conversar">Abrir o convite e conversar</a></li>
+        <li><a href="#pessoais">Criar bots pessoais</a></li>
+        <li><a href="#gerenciar">Gerenciar acessos</a></li>
+        <li><a href="#ajuda">Resolver problemas</a></li>
+      </ul>
+    {% endcapture %}
+    <aside>
+      <nav class="wide-nav" aria-label="Nesta página"><h2>Neste guia</h2>{{ indice }}</nav>
+      <details class="compact-nav"><summary>Neste guia</summary><nav aria-label="Nesta página">{{ indice }}</nav></details>
+    </aside>
+    <main id="conteudo" tabindex="-1">{{ content }}</main>
+  </div>
+  <footer><a href="#inicio">Voltar ao início</a></footer>
+</body></html>

@@ -4,6 +4,8 @@ This desktop fork adds one administrator-assigned agent per recipient. Personal 
 
 [Baixar o instalador de teste para Windows x64](https://github.com/Gabriel-Komunick/openbot/releases/tag/cliente-windows-0.82.1-1)
 
+[Guia ilustrado em português — instalar, configurar o bot e usar o convite](https://gabriel-komunick.github.io/openbot/)
+
 [![CI](https://github.com/nightly-labs/openbot/actions/workflows/ci.yml/badge.svg)](https://github.com/nightly-labs/openbot/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue.svg)](LICENSE)
 
