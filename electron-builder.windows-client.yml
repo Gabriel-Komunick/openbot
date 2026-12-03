@@ -1,0 +1,7 @@
+extends: ./electron-builder.yml
+appId: com.github.gabriel-komunick.openbot-cliente
+productName: OpenBot Cliente
+artifactName: OpenBot-Cliente-${version}-${arch}-Setup.${ext}
+extraMetadata:
+  productName: OpenBot Cliente
+publish: null

@@ -337,13 +337,13 @@ if (commandLineUserDataDirectory) {
     ),
   );
 }
-app.setName("OpenBot");
+app.setName(process.platform === "win32" && app.isPackaged ? "OpenBot Cliente" : "OpenBot");
 const systemTimezone =
   serverMode || hostedServer || localServerChild
     ? applyServerTimezone(join(app.getPath("userData"), SERVER_TIMEZONE_PREFERENCE_FILE), process.env)
     : localTimezone;
 app.enableSandbox();
-const WINDOWS_APP_USER_MODEL_ID = app.isPackaged ? "app.openbot.desktop" : "app.openbot.desktop.dev";
+const WINDOWS_APP_USER_MODEL_ID = app.isPackaged ? "com.github.gabriel-komunick.openbot-cliente" : "app.openbot.desktop.dev";
 if (process.platform === "win32") app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID);
 if (
   app.isPackaged &&
@@ -1292,7 +1292,7 @@ async function presentApplication(): Promise<void> {
   );
   if (
     process.platform === "linux" ||
-    ((process.platform === "darwin" || process.platform === "win32") && app.isPackaged)
+    (process.platform === "darwin" && app.isPackaged)
   ) {
     if (!app.setAsDefaultProtocolClient("openbot")) {
       logger.warn("Unable to register the openbot:// scheme. Invitation links will not open OpenBot.");

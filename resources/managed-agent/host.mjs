@@ -13,7 +13,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function profileDir() {
   if (process.platform === "win32")
-    return join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
+    return join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot Cliente");
   if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "OpenBot");
   return join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "OpenBot");
 }

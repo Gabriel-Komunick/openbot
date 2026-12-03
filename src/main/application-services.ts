@@ -1367,7 +1367,7 @@ export async function createApplicationServices({
     homedir(),
     new OpenBotDatabase(app.getPath("userData"), checkDatabaseIntegrityInHost),
     () => agentDefaults.get(),
-    localServerChild?.agentRoot,
+    localServerChild?.agentRoot ?? (process.platform === "win32" && app.isPackaged ? join(homedir(), "OpenBot Cliente") : undefined),
     () => hostAgentLimitPreference.agentLimit(),
   );
   const hostAgentLimit = hostAgentLimitSetting(hostAgentLimitPreference, () => store.agentCount());

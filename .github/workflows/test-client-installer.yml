@@ -1,0 +1,58 @@
+name: Test the Windows client installer
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Windows client release tag
+        type: string
+        required: true
+      sha256:
+        description: Expected SHA-256 of the installer
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download and install the verified asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          EXPECTED_SHA: ${{ inputs.sha256 }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^cliente-windows-[0-9.]+-[0-9]+$' -or $env:EXPECTED_SHA -notmatch '^[0-9a-fA-F]{64}$') { throw 'Invalid release inputs' }
+          gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern 'OpenBot-Cliente-*-x64-Setup.exe' --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $file = @(Get-ChildItem -Path $env:RUNNER_TEMP -Filter 'OpenBot-Cliente-*-x64-Setup.exe')
+          if ($file.Count -ne 1 -or (Get-FileHash $file[0].FullName).Hash -ne $env:EXPECTED_SHA) { throw 'Installer checksum mismatch' }
+          $dest = Join-Path $env:RUNNER_TEMP 'OpenBot Cliente'
+          $proc = Start-Process $file[0].FullName -ArgumentList '/S','/currentuser',("/D="+$dest) -WindowStyle Hidden -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Install failed: $($proc.ExitCode)" }
+          $app = Get-Item -LiteralPath (Join-Path $dest 'OpenBot Cliente.exe')
+          if ($app.VersionInfo.ProductName -ne 'OpenBot Cliente') { throw 'Incorrect Windows product name' }
+          foreach ($name in 'host.mjs','chat.js','chat.html','chat.css') { Get-Item -LiteralPath (Join-Path $dest "resources/managed-agent/$name") | Out-Null }
+          "CLIENT_INSTALL=$dest" >> $env:GITHUB_ENV
+      - name: Open the invitation in the installed application
+        shell: pwsh
+        run: |
+          $deps = Join-Path $env:RUNNER_TEMP 'client-smoke-deps'
+          npm install --prefix $deps --no-audit --no-fund --ignore-scripts playwright-core@1.64.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:NODE_PATH = Join-Path $deps 'node_modules'
+          node scripts/test-installed-client.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $uninstaller = Get-Item -LiteralPath (Join-Path $env:CLIENT_INSTALL 'Uninstall OpenBot Cliente.exe')
+          $proc = Start-Process $uninstaller.FullName -ArgumentList '/S',("_?="+$env:CLIENT_INSTALL) -WindowStyle Hidden -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or (Test-Path (Join-Path $env:CLIENT_INSTALL 'OpenBot Cliente.exe'))) { throw 'Uninstall failed' }

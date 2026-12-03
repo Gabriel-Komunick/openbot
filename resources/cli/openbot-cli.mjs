@@ -40,7 +40,7 @@ function automationDir() {
   if (override) return override;
   if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "OpenBot", "automation");
   if (process.platform === "win32")
-    return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), "OpenBot", "automation");
+    return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), "OpenBot Cliente", "automation");
   return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "OpenBot", "automation");
 }
 

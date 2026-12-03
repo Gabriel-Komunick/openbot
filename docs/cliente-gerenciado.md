@@ -10,7 +10,15 @@ O cliente abre **Bot do administrador** na tela de entrada ou pelo ícone de env
 | Recursos | Conversa de texto com histórico por convite. O bot usa seu perfil e instruções atuais. | Ferramentas, arquivos, canais e demais recursos normais do OpenBot |
 | Quantidade | Um bot por identificador de cliente no servidor | A criação segue as regras normais do OpenBot |
 
-## Executar a partir do código
+## Instalação
+
+### Instalar no Windows x64
+
+Baixe o executável da [release de teste para Windows](https://github.com/Gabriel-Komunick/openbot/releases/tag/cliente-windows-0.82.0-1). Abra o instalador e inicie **OpenBot Cliente**. Na tela de entrada, escolha **Bot do administrador → Abrir convite**, selecione o arquivo recebido e confira o endereço do servidor. O cliente pode conversar sem instalar Node.js ou Bun. Esta versão de teste é distribuída sem assinatura Authenticode.
+
+Para o administrador, o script da ponte está em `resources\managed-agent\host.mjs` dentro da pasta instalada. Os comandos de administração precisam de Node.js 24 ou superior no host. No Windows, a ponte procura o perfil em `%APPDATA%\OpenBot Cliente`.
+
+### Rodar em desenvolvimento
 
 Instale Git, Node.js 24 ou superior e Bun 1.4.2. Extraia o código em um caminho curto, por exemplo `C:\src\openbot-cliente`. Na raiz, execute:
 

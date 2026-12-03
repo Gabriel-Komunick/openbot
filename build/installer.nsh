@@ -1,6 +1,6 @@
 ; electron-builder includes this file in the NSIS installer. Its `protocols` setting registers the
 ; openbot:// scheme only on macOS and Linux, so the installer writes the Windows key itself.
-; The application writes the same key at each start (`src/main/index.ts`).
+; Keep an existing handler when installing the client alongside OpenBot.
 
 ; A chosen folder such as D:\OpenBot inherits Modify rights for "Authenticated Users" from the drive
 ; root, so another account could replace OpenBot.exe. Give access only to this user, SYSTEM and
@@ -51,10 +51,15 @@
 !macroend
 
 !macro customInstall
-  WriteRegStr SHCTX "Software\Classes\openbot" "" "URL:OpenBot invitations"
-  WriteRegStr SHCTX "Software\Classes\openbot" "URL Protocol" ""
-  WriteRegStr SHCTX "Software\Classes\openbot\DefaultIcon" "" "$appExe,0"
-  WriteRegStr SHCTX "Software\Classes\openbot\shell\open\command" "" '"$appExe" "%1"'
+  Push $0
+  ReadRegStr $0 HKCR "openbot\shell\open\command" ""
+  ${if} $0 == ""
+    WriteRegStr SHCTX "Software\Classes\openbot" "" "URL:OpenBot invitations"
+    WriteRegStr SHCTX "Software\Classes\openbot" "URL Protocol" ""
+    WriteRegStr SHCTX "Software\Classes\openbot\DefaultIcon" "" "$appExe,0"
+    WriteRegStr SHCTX "Software\Classes\openbot\shell\open\command" "" '"$appExe" "%1"'
+  ${endIf}
+  Pop $0
   !insertmacro openBotRemoveAppFromDataFolder
   !insertmacro openBotRemoveAppAboveInstallDirectory
 !macroend
@@ -76,6 +81,8 @@
   ${if} ${PATH} != ""
     !insertmacro openBotHolds ${PATH} "$PROFILE\OpenBot" ${OUT}
     !insertmacro openBotHolds ${PATH} "$APPDATA\OpenBot" ${OUT}
+    !insertmacro openBotHolds ${PATH} "$PROFILE\OpenBot Cliente" ${OUT}
+    !insertmacro openBotHolds ${PATH} "$APPDATA\OpenBot Cliente" ${OUT}
   ${endIf}
   Pop $R9
   Pop $R8
@@ -115,10 +122,10 @@
       ${if} ${FileExists} "$1\${APP_EXECUTABLE_FILENAME}"
         StrCpy $openBotDataFolderInstall $1
       ${endIf}
-    ${elseIf} ${FileExists} "$PROFILE\OpenBot\${APP_EXECUTABLE_FILENAME}"
-      StrCpy $openBotDataFolderInstall "$PROFILE\OpenBot"
-    ${elseIf} ${FileExists} "$APPDATA\OpenBot\${APP_EXECUTABLE_FILENAME}"
-      StrCpy $openBotDataFolderInstall "$APPDATA\OpenBot"
+    ${elseIf} ${FileExists} "$PROFILE\OpenBot Cliente\${APP_EXECUTABLE_FILENAME}"
+      StrCpy $openBotDataFolderInstall "$PROFILE\OpenBot Cliente"
+    ${elseIf} ${FileExists} "$APPDATA\OpenBot Cliente\${APP_EXECUTABLE_FILENAME}"
+      StrCpy $openBotDataFolderInstall "$APPDATA\OpenBot Cliente"
     ${endIf}
     !insertmacro openBotHoldsUserData $INSTDIR $0
     ${if} $0 == "1"
