@@ -535,6 +535,7 @@ export interface PageRailProps {
   mediaCredits?: readonly MediaCreditsRailRow[] | undefined;
   onMediaCredits?: ((provider: MediaCreditsRailRow["provider"]) => void) | undefined;
   onAgents: () => void;
+  onAssignedAgent?: () => void;
   onWorkflows?: (() => void) | undefined;
   onPreloadWorkflows?: (() => void) | undefined;
   onTasks?: ((button: HTMLElement) => void) | undefined;
@@ -838,6 +839,13 @@ export function PageRail(props: PageRailProps) {
           <RailButton label={t("app.rail.agents")} current={props.current === "agents"} onClick={props.onAgents}>
             <Bot aria-hidden="true" />
           </RailButton>
+          <Show when={props.onAssignedAgent}>
+            {(open) => (
+              <RailButton label={t("menu.assignedAgent")} onClick={() => open()()}>
+                <Mail aria-hidden="true" />
+              </RailButton>
+            )}
+          </Show>
           <For each={pages().filter((page) => props.pinned.includes(page.id))} keyed={(page) => page.id}>
             {(page) => (
               <RailButton

@@ -116,6 +116,7 @@ const options: ConstructorParameters<typeof AutomationServer>[0] = {
     };
     return Effect.succeed(receipt);
   },
+  recipientReply: (input) => Effect.succeed(input.question),
   getLocalAttention: (agentId) => {
     const newest = [...deliveries.values()].at(-1);
     const waiting = newest?.agentId === agentId && (newest.outcome === "person" || newest.outcome === "behind");
@@ -363,6 +364,22 @@ try {
     return run.stderr.includes("Wait for the active turn to finish.") && cleared.length === 1;
   });
   busy = false;
+  const localUrl = readFileSync(join(root, "url"), "utf8").trim();
+  const localToken = readFileSync(join(root, "token"), "utf8").trim();
+  const eligible = await fetch(localUrl + "/v1/recipient-agents", {
+    headers: { authorization: "Bearer " + localToken },
+  });
+  assert.deepEqual(await eligible.json(), [{ id: "agent-ada", name: "Ada" }]);
+  const recipientReply = (id: string) =>
+    fetch(localUrl + "/v1/agents/" + id + "/recipient-reply", {
+      method: "POST",
+      headers: { authorization: "Bearer " + localToken, "content-type": "application/json" },
+      body: JSON.stringify({ question: "A private question", earlier: [] }),
+    });
+  const reply = await recipientReply("agent-ada");
+  assert.equal(reply.status, 200);
+  assert.deepEqual(await reply.json(), { answer: "A private question" });
+  assert.equal((await recipientReply("agent-bo")).status, 403);
   await Effect.runPromise(server.stop());
   await check("a stopped app exits 5", ["list"], 5, (run) => run.stderr.includes("OpenBot is not running"));
   await check("a wrong command line exits 2 also when the app is stopped", ["agent", "foo", "Ada"], 2, (run) =>

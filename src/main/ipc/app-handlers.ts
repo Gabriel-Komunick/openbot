@@ -105,6 +105,7 @@ const EXTERNAL_DESTINATIONS: Record<ExternalDestination, string | ((translate: A
 };
 
 import { runCauseEffect } from "../../backend/effect-boundary";
+import { openAssignedAgentWindow } from "../assigned-agent-window";
 import { DOWNLOAD_URL } from "../download-url";
 import { openHttpLink } from "../message-link-relay";
 import type { ResourceMonitor } from "../resource-monitor";
@@ -289,6 +290,7 @@ export function appIpcHandlers({
         return openLink(typeof target === "string" ? target : target(language.translate));
       }),
       getSentMessageStats: handler(() => service.readSentMessageStats()),
+      openAssignedAgent: handler(() => openAssignedAgentWindow(language.translate)),
       openUrl: payloadHandler(stringPayload("URL", INPUT_LIMITS.browserUrl), (url) => openHttpLink(url, openLink)),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>

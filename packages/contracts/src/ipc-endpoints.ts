@@ -910,6 +910,7 @@ export const IPC_ENDPOINTS = {
     openUpdateSettings: event<undefined>()("app:open-update-settings"),
     openExternal: request<ExternalDestination, void>()("app:open-external"),
     getSentMessageStats: request<undefined, SentMessageStats>()("app:get-sent-message-stats"),
+    openAssignedAgent: request<undefined, void>()("app:open-assigned-agent"),
     openUrl: request<string, void>()("app:open-url"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
     setExternalLinkPreference: request<ExternalLinkPreference, ExternalLinkPreference>()(

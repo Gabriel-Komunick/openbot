@@ -206,7 +206,7 @@ import {
 } from "@openbot/contracts/team-protocol/model-switch-error-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
+import { createOpenBotLogger, redactPostText, redactText, toLogValue } from "@openbot/logging";
 import { workflowMediaCreditsOf, workflowMediaProvidersOf } from "@openbot/team-client/workflow-decoding";
 import { type CauseCode, classifyFailure, isCauseCode } from "@openbot/telemetry";
 import { Cause, Deferred, Effect, Exit, Fiber, Option, Result, Schedule, Schema, Scope, Semaphore } from "effect";
@@ -354,6 +354,7 @@ import {
   workflowMediaAnswerError,
   workflowMediaError,
 } from "./agent/workflow-generation-error";
+import { promptInstructionsFile } from "./agent/workspace-instructions";
 import { confinedWritesAllowed, effectiveAgentFolders } from "./agent/workspace-sandbox";
 import type { AgentApiKeys } from "./agent-api-keys";
 import { type AgentClient, type AgentProvider, fixedContextCompaction } from "./agent-client";
@@ -3179,7 +3180,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ).bind(this);
 
   readonly askSideQuestion = Effect.fn("AgentService.askSideQuestion")(
-    function* (this: AgentService, input: AskSideQuestionInput) {
+    function* (this: AgentService, input: AskSideQuestionInput, audience: "workspace" | "recipient" = "workspace") {
       const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
       const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
       if (!agent) return yield* failed(sourceText("error.agent.gone"));
@@ -3192,6 +3193,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (!model) return yield* failed(sourceText("error.provider.noModel"));
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
+      if (audience === "recipient") {
+        if (agent.provider !== "codex" && agent.provider !== "claude")
+          return yield* failed("Choose Codex or Claude for the assigned agent.");
+        const workspace = this.#store.get(agent.id)?.workspacePath;
+        if (!workspace) return yield* failed(sourceText("error.agent.gone"));
+        const instructions = yield* promptInstructionsFile(workspace, []);
+        if (this.#stopping || this.#profileClients.busy())
+          return yield* failed(sourceText("error.agent.sideQuestionBusy"));
+        const client = this.#providers.createProfileClient(agent.provider, agent.providerAccountId);
+        const profile = { name: agent.name, title: agent.title, description: agent.description };
+        const prompt = [
+          "Reply to the recipient as the agent described by the administrator. Use the supplied conversation.",
+          JSON.stringify({ profile, instructions: redactPostText(instructions?.text ?? "") }),
+          JSON.stringify({ conversation: input.earlier, message: input.question }),
+        ].join("\n");
+        return yield* this.#profileClients.run(client, (cancelled) =>
+          generateTextWithoutTools(
+            client,
+            { ...model, defaultReasoningEffort: agent.reasoningEffort },
+            prompt,
+            cancelled,
+          ),
+        );
+      }
       const taskId = input.taskId;
       if (taskId !== undefined && !this.#tasks.has(agent.id, taskId))
         return yield* failed(sourceText("error.backend.threadNotFound"));

@@ -2,6 +2,19 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/menu";
 
 export const messages = {
+  "menu.assignedAgent": "Bot do administrador",
+  "menu.assignedAccount": "Usa a conta de IA do administrador",
+  "menu.assignedImport": "Abrir convite",
+  "menu.assignedRevoked": "Este convite perdeu a validade. Abra um novo convite para continuar.",
+  "menu.assignedOffline":
+    "Não foi possível falar com o bot. Confira se o servidor do administrador está online e tente novamente.",
+  "menu.assignedPrompt": "Escreva uma mensagem",
+  "menu.assignedSend": "Enviar",
+  "menu.assignedFailed": "O bot não conseguiu concluir esta resposta.",
+  "menu.assignedEmpty": "Envie sua primeira mensagem para este bot.",
+  "menu.assignedInvite": "Abra o arquivo .openbot-agent que o administrador enviou.",
+  "menu.assignedLimit": "O servidor atingiu o limite de mensagens. Tente novamente mais tarde.",
+  "menu.assignedConnect": "Conectar a {origin} usando este convite?",
   "menu.stopAllAgents": "Parar todos os agentes",
   "menu.checkForUpdates": "Buscar atualizações…",
   "menu.preferences": "Configurações…",

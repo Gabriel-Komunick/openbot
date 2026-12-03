@@ -18,10 +18,7 @@ electronFuses:
   onlyLoadAppFromAsar: true
   loadBrowserProcessSpecificV8Snapshot: false
   grantFileProtocolExtraPrivileges: false
-publish:
-  provider: github
-  owner: nightly-labs
-  repo: openbot
+publish: null
 files:
   - out/**/*
   - package.json
@@ -41,6 +38,8 @@ asarUnpack:
   - node_modules/@koromix/koffi-*/**/*
   - node_modules/@lydell/node-pty*/**/*
 extraResources:
+  - from: resources/managed-agent
+    to: managed-agent
   - from: resources/managed-skills
     to: managed-skills
   - from: resources/plugin-catalog

@@ -12,6 +12,7 @@ import {
   isAgentProvider,
   isProviderAccountId,
   isReasoningEffort,
+  parseAskSideQuestion,
   type QueueDelivery,
   type Routine,
   type RoutineRun,
@@ -46,7 +47,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const BODY_LIMIT_BYTES = 32 * 1024;
 const RUN_PATH = /^\/v1\/agents\/([^/]+)\/routines\/([^/]+)\/run$/;
 const AGENT_PATH =
-  /^\/v1\/agents\/([^/]+)\/(messages|pending|settings|context\/clear|deliveries\/([^/]+)|prompts\/([^/]+)\/answer|approvals\/([^/]+)\/respond)$/;
+  /^\/v1\/agents\/([^/]+)\/(messages|recipient-reply|pending|settings|context\/clear|deliveries\/([^/]+)|prompts\/([^/]+)\/answer|approvals\/([^/]+)\/respond)$/;
 const ENDED_DELIVERY_STATUSES: ReadonlySet<QueueDelivery["status"]> = new Set([
   "completed",
   "failed",
@@ -83,6 +84,7 @@ export interface AutomationServerOptions {
   }) => Effect.Effect<Pick<RoutineRun, "id" | "deliveryId">, AgentLifecycleFailed>;
   now?: () => number;
   sendMessage: AgentService["sendQueuedMessage"];
+  recipientReply: AgentService["askSideQuestion"];
   getLocalAttention: AgentService["getLocalAttention"];
   respondToLocalAttention: AgentService["respondToLocalAttention"];
   delivery: (deliveryId: string) => Pick<QueueDelivery, "recipientAgentId" | "status" | "turnId" | "error"> | null;
@@ -198,6 +200,20 @@ export class AutomationServer {
       }
       if (!this.#authorized(request.headers.authorization)) return send(response, 401, { error: "unauthorized" });
       const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === "/v1/recipient-agents" && request.method === "GET") {
+        const defaults = this.#options.agentDefaults();
+        const available = this.#options
+          .listAgents()
+          .filter(
+            (agent) =>
+              agentAutomationAllowed(agent, defaults) && (agent.provider === "codex" || agent.provider === "claude"),
+          );
+        return send(
+          response,
+          200,
+          available.map(({ id, name }) => ({ id, name })),
+        );
+      }
       if (path === "/v1/agents") {
         if (request.method !== "GET") return send(response, 405, { error: "method not allowed" });
         return send(response, 200, this.#listAgents());
@@ -268,6 +284,17 @@ export class AutomationServer {
     }
     const value = await readJson(request);
     const agent = this.#requireAgent(agentId);
+    if (route === "recipient-reply") {
+      let input: ReturnType<typeof parseAskSideQuestion>;
+      try {
+        input = parseAskSideQuestion({ agentId, question: value.question, earlier: value.earlier });
+      } catch {
+        throw new HttpError(400, "Invalid conversation.");
+      }
+      this.#takeSlot(agentId);
+      const answer = await runCauseEffect(this.#options.recipientReply(input));
+      return send(response, 200, { answer });
+    }
     if (route === "settings") {
       const { runtime, providerAccountId } = settingsRequest(value);
       const statuses = this.#options.providerStatuses();

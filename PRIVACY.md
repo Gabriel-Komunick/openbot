@@ -1,5 +1,7 @@
 # Privacy
 
+In this fork, messages sent in the Assigned agent window go to the administrator's host over HTTPS and to the provider configured for that agent. The administrator's bridge stores each recipient's conversation in its own SQLite history. The invitation grants access to that conversation. Reissuing or revoking it ends access to the old history. The desktop can use system encryption to save the invitation in its profile. [Assigned agent setup](docs/cliente-gerenciado.md)
+
 OpenBot is local-first, but it is not offline-only. Agent workspaces, conversations, attachments,
 browser data, and team data stay on the computer that runs OpenBot. The one exception is the
 encrypted copy that the signed-in mobile app keeps of what it shows (see the mobile section below).

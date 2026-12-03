@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; font-family: Inter, system-ui, sans-serif; --line: color-mix(in srgb, CanvasText 18%, Canvas); --accent: light-dark(#174d3b, #99dfbc); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: Canvas; color: CanvasText; }
+header, form { display: flex; gap: 14px; align-items: center; padding: 20px 24px; }
+header { border-bottom: 1px solid var(--line); justify-content: space-between; }
+h1 { margin: 4px 0 0; font-size: 1.45rem; }
+small { color: var(--accent); }
+button, textarea { color: inherit; background: Canvas; font: inherit; border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+main { overflow: auto; padding: 6px 24px 24px; }
+ol { list-style: none; padding: 0; }
+li { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; margin: 14px 0; }
+.question { background: color-mix(in srgb, var(--accent) 11%, Canvas); border-radius: 14px 14px 4px 14px; padding: 10px 14px; margin-left: auto; width: fit-content; max-width: 85%; }
+#state { color: color-mix(in srgb, CanvasText 72%, Canvas); }
+form { border-top: 1px solid var(--line); }
+textarea { flex: 1; min-width: 0; resize: vertical; }
+#send { background: var(--accent); color: Canvas; }

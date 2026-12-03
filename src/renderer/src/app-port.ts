@@ -14,6 +14,7 @@ export interface AppPort {
   onAppLogoColorPreference: OpenBotDesktopApi["onAppLogoColorPreference"];
   openExternal: OpenBotDesktopApi["openExternal"];
   getSentMessageStats: OpenBotDesktopApi["getSentMessageStats"];
+  openAssignedAgent: OpenBotDesktopApi["openAssignedAgent"];
   reportRendererTiming: OpenBotDesktopApi["reportRendererTiming"];
   openUrl: OpenBotDesktopApi["openUrl"];
   openChatWindow: OpenBotDesktopApi["openChatWindow"];

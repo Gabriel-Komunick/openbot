@@ -141,6 +141,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         if (layout.sidebarClosed()) layout.setSidebarClosed(false);
       }}
       onWorkflows={() => windowPage.openWorkflows(null)}
+      onAssignedAgent={() => void appPort().openAssignedAgent()}
       onPreloadWorkflows={() => void WorkflowsPage.preload()}
       onSchedule={windowPage.openSchedule}
       onTasks={tasksAvailable() ? windowPage.openTasks : undefined}

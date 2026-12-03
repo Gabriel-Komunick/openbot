@@ -1,3 +1,4 @@
+import { Button } from "@openbot/ui";
 import { AppLoadingScreen } from "@openbot/ui/features/account/AppLoadingScreen";
 import { UpdateRequiredScreen } from "@openbot/ui/features/updates/UpdateRequiredScreen";
 import { useText } from "@openbot/ui/text";
@@ -112,6 +113,11 @@ export function AppAccessGate() {
                     onRequestEmailCode={auth.requestEmailCode}
                     onVerifyEmailCode={auth.verifyEmailCode}
                     inviteField
+                    notice={
+                      <Button type="button" variant="outline" onClick={() => void appPort().openAssignedAgent()}>
+                        {t("menu.assignedAgent")}
+                      </Button>
+                    }
                     onReset={auth.logoutCentralAccount}
                     onOpenCompanySignIn={auth.openCompanySignIn}
                     language={i18n.locale()}
@@ -148,6 +154,7 @@ export function AppAccessGate() {
                       fallback={
                         <Loading fallback={<LoadingScreen />}>
                           <FirstRunFlow
+                            onAssignedAgent={() => void appPort().openAssignedAgent()}
                             {...setupProviders}
                             state={
                               setup.setupState() ?? { completed: false, preferredProvider: null, preferredModel: null }

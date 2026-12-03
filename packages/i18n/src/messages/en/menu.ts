@@ -1,6 +1,18 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("menu", {
+  "menu.assignedAgent": "Assigned agent",
+  "menu.assignedAccount": "Runs on the administrator’s account",
+  "menu.assignedImport": "Open invitation",
+  "menu.assignedRevoked": "This invitation has expired or was revoked. Open a new invitation to continue.",
+  "menu.assignedOffline": "Could not reach the agent. Check that the administrator’s host is online and try again.",
+  "menu.assignedPrompt": "Write a message",
+  "menu.assignedSend": "Send",
+  "menu.assignedFailed": "The agent could not finish this reply.",
+  "menu.assignedEmpty": "Send your first message to this agent.",
+  "menu.assignedInvite": "Open the .openbot-agent file from your administrator.",
+  "menu.assignedLimit": "The host has reached its message limit. Try again later.",
+  "menu.assignedConnect": "Connect to {origin} using this invitation?",
   "menu.stopAllAgents": "Stop all agents",
   "menu.checkForUpdates": "Check for Updates…",
   "menu.preferences": "Settings…",
