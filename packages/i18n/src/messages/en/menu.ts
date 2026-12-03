@@ -1,6 +1,7 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("menu", {
+  "menu.invitationAdmin": "Administrator panel",
   "menu.assignedAgent": "Assigned agent",
   "menu.assignedAccount": "Runs on the administrator’s account",
   "menu.assignedImport": "Open invitation",

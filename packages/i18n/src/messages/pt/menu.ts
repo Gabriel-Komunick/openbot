@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/menu";
 
 export const messages = {
+  "menu.invitationAdmin": "Painel do administrador",
   "menu.assignedAgent": "Bot do administrador",
   "menu.assignedAccount": "Usa a conta de IA do administrador",
   "menu.assignedImport": "Abrir convite",

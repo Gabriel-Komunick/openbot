@@ -859,6 +859,7 @@ const openbotApi: OpenBotDesktopApi = {
     openExternal: decodeVoid,
     getSentMessageStats: decodeSentMessageStats,
     openAssignedAgent: decodeVoid,
+    openInvitationAdmin: decodeVoid,
     openUrl: decodeVoid,
     getExternalLinkPreference: decodeExternalLinkPreference,
     setExternalLinkPreference: decodeExternalLinkPreference,

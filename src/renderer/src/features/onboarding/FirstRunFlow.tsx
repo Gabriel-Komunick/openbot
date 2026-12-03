@@ -20,6 +20,7 @@ import { createSetupNext } from "./setup-next";
 
 export interface FirstRunFlowProps extends SetupProviderProps {
   onAssignedAgent?: () => void;
+  onInvitationAdmin?: () => void;
   state: AppSetupState;
   platform: DesktopPlatform;
   onSave: (provider: AgentProviderId, model: AgentModelId | null, journey: OnboardingJourney) => Promise<void>;
@@ -381,6 +382,9 @@ export function FirstRunFlow(props: FirstRunFlowProps) {
               <Match when={state.step === "choose"}>
                 <section class="first-run-choice" aria-labelledby="onboarding-title">
                   <FirstRunTeam team={team} />
+                  <Show when={props.onInvitationAdmin}>
+                    {(open) => <Button type="button" variant="outline" onClick={() => open()()}>{t("menu.invitationAdmin")}</Button>}
+                  </Show>
                   <Show when={props.onAssignedAgent}>
                     {(open) => (
                       <Button type="button" variant="outline" onClick={() => open()()}>

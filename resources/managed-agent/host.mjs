@@ -33,7 +33,7 @@ export function openStore(file) {
   return db;
 }
 
-export function grant(db, recipient, agent, origin, destination) {
+export function grant(db, recipient, agent, origin, destination, expectedChannel) {
   const url = new URL(origin);
   if (
     url.origin !== origin ||
@@ -46,6 +46,10 @@ export function grant(db, recipient, agent, origin, destination) {
   db.exec("BEGIN IMMEDIATE");
   let wrote = false;
   try {
+    if (expectedChannel !== undefined) {
+      const current = db.prepare("SELECT channel FROM recipients WHERE recipient=?").get(recipient.trim().toLowerCase());
+      if ((current?.channel ?? null) !== expectedChannel) throw new Error("assignmentChanged");
+    }
     db.prepare(`INSERT INTO recipients(recipient,agent,channel,token_hash) VALUES(?,?,?,?)
       ON CONFLICT(recipient) DO UPDATE SET agent=excluded.agent, channel=excluded.channel, token_hash=excluded.token_hash`).run(
       recipient.trim().toLowerCase(),
@@ -63,8 +67,7 @@ export function grant(db, recipient, agent, origin, destination) {
   }
 }
 
-export async function callOpenBot(path, body) {
-  const directory = process.env.OPENBOT_AUTOMATION_DIR || join(profileDir(), "automation");
+export async function callOpenBot(path, body, directory = process.env.OPENBOT_AUTOMATION_DIR || join(profileDir(), "automation")) {
   const [address, secret] = await Promise.all(["url", "token"].map((name) => readFile(join(directory, name), "utf8")));
   const url = new URL(address.trim());
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url.origin) || url.href !== url.origin + "/")
@@ -214,7 +217,7 @@ async function main() {
   db.close();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1]?.endsWith("host.mjs") && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     process.stderr.write(error.message + "\n");
     process.exitCode = 1;

@@ -1537,6 +1537,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     openExternal: async () => undefined,
     getSentMessageStats: async () => ({ firstSentAt: "2026-10-01T09:00:00.000Z", sentCount: 40 }),
     openAssignedAgent: async () => undefined,
+    openInvitationAdmin: async () => undefined,
     connectProvider: async () => clone(agentStatus),
     connectProviderInMainlandChina: async () => clone(agentStatus),
     updateProviderCli: async () => clone(agentStatus),

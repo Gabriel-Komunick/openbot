@@ -86,6 +86,14 @@ async function test() {
     await waitFor(() => main(`Boolean(${language} || ${assigned})`), "language or login screen", app);
     await main(`${language}?.click()`);
     await waitFor(() => main(`Boolean(${assigned})`), "assigned agent button", app);
+    if (await main('Array.from(document.querySelectorAll("button")).some(el => el.textContent.trim() === "Administrator panel")')) {
+      await main('Array.from(document.querySelectorAll("button")).find(el => el.textContent.trim() === "Administrator panel").click()');
+      const admin = await page("https://invitation-admin.invalid/", "administrator panel");
+      await waitFor(() => admin('document.querySelector("#locked")?.textContent.includes("Sign in")'), "sign-in instruction", app);
+      await admin('fetch("/start",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"local"})}).then(r=>document.body.dataset.gate=String(r.status));void 0');
+      await waitFor(() => admin('document.body.dataset.gate === "403"'), "administrator sign-in gate", app);
+      await admin('setTimeout(() => window.close(),0);void 0');
+    } else if (process.env.EXPECT_ADMIN_PANEL === "1") throw Error("Missing administrator panel");
     await main(`(${assigned}).click()`);
     console.log("Opened the assigned agent from the login screen.");
     const guest = await page("https://assigned-agent.invalid/", "assigned agent window");

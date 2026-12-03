@@ -106,12 +106,17 @@ const EXTERNAL_DESTINATIONS: Record<ExternalDestination, string | ((translate: A
 
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { openAssignedAgentWindow } from "../assigned-agent-window";
+import { randomUUID } from "node:crypto";
+import { agentWelcomeMessage } from "@openbot/contracts/agent-welcome";
+import { agentAutomationAllowed } from "@openbot/contracts/ipc";
+import { appLanguageOption } from "@openbot/i18n/languages";
+import { openInvitationAdmin } from "../../../resources/managed-agent/admin-window.mjs";
 import { DOWNLOAD_URL } from "../download-url";
 import { openHttpLink } from "../message-link-relay";
 import type { ResourceMonitor } from "../resource-monitor";
 import type { StartupTiming } from "../startup-timing";
 import type { TraceFile } from "../trace-file";
-import { eventPayloadHandler, handler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
+import { eventHandler, eventPayloadHandler, handler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
 
 export interface AppIpcDependencies {
   service: AgentService;
@@ -143,6 +148,7 @@ export interface AppIpcDependencies {
   dynamicIslandAvailable: boolean;
   getMainWindow: () => BrowserWindow | null;
   isMainWindow: (sender: WebContents) => boolean;
+  invitationAccount: () => string | null;
   openChatWindow: (target: ChatWindowTarget) => void;
   openEmailWindow: (target: EmailWindowTarget) => void;
   chatWindowTargets: () => ChatWindowTarget[];
@@ -181,6 +187,7 @@ export function appIpcHandlers({
   dynamicIslandAvailable,
   getMainWindow,
   isMainWindow,
+  invitationAccount,
   openChatWindow,
   openEmailWindow,
   chatWindowTargets,
@@ -291,6 +298,59 @@ export function appIpcHandlers({
       }),
       getSentMessageStats: handler(() => service.readSentMessageStats()),
       openAssignedAgent: handler(() => openAssignedAgentWindow(language.translate)),
+      openInvitationAdmin: eventHandler((event) => {
+        if (!isMainWindow(event.sender)) throw new Error("Only the local workspace can open the administrator panel.");
+        openInvitationAdmin({
+          account: invitationAccount,
+          locale: language.locale,
+          agents: () =>
+            service
+              .listAgents()
+              .flatMap((agent) =>
+                agent.provider === "codex" || agent.provider === "claude"
+                  ? [
+                      {
+                        id: agent.id,
+                        name: agent.name,
+                        provider: agent.provider,
+                        enabled: agentAutomationAllowed(agent, agentDefaults.get()),
+                      },
+                    ]
+                  : [],
+              ),
+          models: () =>
+            service
+              .listModels()
+              .flatMap((model) =>
+                model.provider === "codex" || model.provider === "claude"
+                  ? [{ id: model.id, name: model.name, provider: model.provider }]
+                  : [],
+              ),
+          create: async (name, description, provider, model) => {
+            const agent = await runCauseEffect(
+              service.createAgent(
+                {
+                  name,
+                  description,
+                  provider,
+                  model,
+                  avatarSeed: randomUUID(),
+                  avatarHue: null,
+                  initialMessage: agentWelcomeMessage({ language: appLanguageOption(language.locale).label }),
+                },
+                undefined,
+                undefined,
+                undefined,
+                true,
+              ),
+            );
+            return agent.id;
+          },
+          enable: async (id) => {
+            await runCauseEffect(service.updateAgent({ agentId: id, allowAutomation: true }));
+          },
+        });
+      }),
       openUrl: payloadHandler(stringPayload("URL", INPUT_LIMITS.browserUrl), (url) => openHttpLink(url, openLink)),
       getExternalLinkPreference: handler(() => externalLinkPreference.get()),
       setExternalLinkPreference: payloadHandler(parseExternalLinkPreference, (parsed) =>

@@ -10,6 +10,10 @@ on:
         description: Expected SHA-256 of the installer
         type: string
         required: true
+      check_internet:
+        description: Test a temporary Cloudflare address with an empty fixture profile
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,17 +39,60 @@ jobs:
           $file = @(Get-ChildItem -Path $env:RUNNER_TEMP -Filter 'OpenBot-Cliente-*-x64-Setup.exe')
           if ($file.Count -ne 1 -or (Get-FileHash $file[0].FullName).Hash -ne $env:EXPECTED_SHA) { throw 'Installer checksum mismatch' }
           $dest = Join-Path $env:RUNNER_TEMP 'OpenBot Cliente'
+          if ($env:RELEASE_TAG -eq 'cliente-windows-0.82.1-1') {
+            $previous = Join-Path $env:RUNNER_TEMP 'previous-client'
+            gh release download cliente-windows-0.82.0-1 --repo $env:GITHUB_REPOSITORY --pattern 'OpenBot-Cliente-0.82.0-x64-Setup.exe' --dir $previous
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $old = Join-Path $previous 'OpenBot-Cliente-0.82.0-x64-Setup.exe'
+            if ((Get-FileHash $old).Hash -ne '26548080f4fa9e29028532cd3a50604f21b6eec9d66da2d2bc9411ae4efc22ba') { throw 'Previous installer checksum mismatch' }
+            $p = Start-Process $old -ArgumentList '/S','/currentuser',("/D="+$dest) -WindowStyle Hidden -Wait -PassThru
+            if ($p.ExitCode) { throw 'Previous installation failed' }
+            $profileDir = Join-Path $env:APPDATA 'OpenBot Cliente'
+            New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+            $marker = Join-Path $profileDir 'upgrade-check.txt'
+            Set-Content -LiteralPath $marker -Value 'previous profile'
+            $env:CLIENT_INSTALL = $dest
+            node scripts/test-client-upgrade.mjs seed
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           $proc = Start-Process $file[0].FullName -ArgumentList '/S','/currentuser',("/D="+$dest) -WindowStyle Hidden -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Install failed: $($proc.ExitCode)" }
           $app = Get-Item -LiteralPath (Join-Path $dest 'OpenBot Cliente.exe')
           if ($app.VersionInfo.ProductName -ne 'OpenBot Cliente') { throw 'Incorrect Windows product name' }
           foreach ($name in 'host.mjs','chat.js','chat.html','chat.css') { Get-Item -LiteralPath (Join-Path $dest "resources/managed-agent/$name") | Out-Null }
+          if ($env:RELEASE_TAG -eq 'cliente-windows-0.82.1-1') {
+            if ((Get-Content $marker) -ne 'previous profile' -or $app.VersionInfo.ProductVersion -notlike '0.82.1*') { throw 'Upgrade failed' }
+            if ((Get-FileHash (Join-Path $dest 'resources/managed-tunnel/cloudflared.exe')).Hash -ne '20b9638f685333d623798e733effbad2487093f15ba592f6c7752360ff3b7ab7') { throw 'Connector checksum mismatch' }
+            node scripts/test-client-upgrade.mjs verify
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           "CLIENT_INSTALL=$dest" >> $env:GITHUB_ENV
       - name: Open the invitation in the installed application
         shell: pwsh
+        env:
+          EXPECT_ADMIN_PANEL: ${{ inputs.tag == 'cliente-windows-0.82.1-1' && '1' || '0' }}
         run: |
           node scripts/test-installed-client.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise the packaged administrator panel with a fixture account
+        if: inputs.tag == 'cliente-windows-0.82.1-1'
+        shell: pwsh
+        run: |
+          $deps = Join-Path $env:RUNNER_TEMP 'admin-panel-test'
+          npm install --prefix $deps --no-audit --no-fund electron@45.3.4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $electron = Join-Path $deps 'node_modules/electron/dist/electron.exe'
+          if (!(Test-Path $electron)) {
+            node (Join-Path $deps 'node_modules/electron/install.js')
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $script = (Resolve-Path 'scripts/managed-panel-e2e.mjs').Path
+          $proc = Start-Process $electron -ArgumentList $script -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput "$env:RUNNER_TEMP/admin-panel.log" -RedirectStandardError "$env:RUNNER_TEMP/admin-panel.err"
+          Get-Content "$env:RUNNER_TEMP/admin-panel.log","$env:RUNNER_TEMP/admin-panel.err"
+          if ($proc.ExitCode -ne 0 -or !(Test-Path '.openbot-build/managed-panel-e2e.json')) { throw 'Administrator panel test failed' }
+      - name: Exercise the temporary HTTPS address and revoke its test invitation
+        if: inputs.check_internet
+        run: node scripts/test-invitation-internet.mjs
       - name: Uninstall
         if: ${{ !cancelled() && env.CLIENT_INSTALL != '' }}
         shell: pwsh

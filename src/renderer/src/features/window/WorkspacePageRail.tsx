@@ -142,6 +142,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
       }}
       onWorkflows={() => windowPage.openWorkflows(null)}
       onAssignedAgent={() => void appPort().openAssignedAgent()}
+      onInvitationAdmin={activeServer()?.kind === "local" ? () => void appPort().openInvitationAdmin() : undefined}
       onPreloadWorkflows={() => void WorkflowsPage.preload()}
       onSchedule={windowPage.openSchedule}
       onTasks={tasksAvailable() ? windowPage.openTasks : undefined}

@@ -114,9 +114,14 @@ export function AppAccessGate() {
                     onVerifyEmailCode={auth.verifyEmailCode}
                     inviteField
                     notice={
-                      <Button type="button" variant="outline" onClick={() => void appPort().openAssignedAgent()}>
-                        {t("menu.assignedAgent")}
-                      </Button>
+                      <>
+                        <Button type="button" variant="outline" onClick={() => void appPort().openAssignedAgent()}>
+                          {t("menu.assignedAgent")}
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => void appPort().openInvitationAdmin()}>
+                          {t("menu.invitationAdmin")}
+                        </Button>
+                      </>
                     }
                     onReset={auth.logoutCentralAccount}
                     onOpenCompanySignIn={auth.openCompanySignIn}
@@ -155,6 +160,7 @@ export function AppAccessGate() {
                         <Loading fallback={<LoadingScreen />}>
                           <FirstRunFlow
                             onAssignedAgent={() => void appPort().openAssignedAgent()}
+                            onInvitationAdmin={() => void appPort().openInvitationAdmin()}
                             {...setupProviders}
                             state={
                               setup.setupState() ?? { completed: false, preferredProvider: null, preferredModel: null }

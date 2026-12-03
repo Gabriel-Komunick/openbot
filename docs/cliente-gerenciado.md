@@ -14,7 +14,7 @@ O cliente abre **Bot do administrador** na tela de entrada ou pelo ícone de env
 
 ### Instalar no Windows x64
 
-Baixe o executável da [release de teste para Windows](https://github.com/Gabriel-Komunick/openbot/releases/tag/cliente-windows-0.82.0-1). Abra o instalador e inicie **OpenBot Cliente**. Na tela de entrada, escolha **Bot do administrador → Abrir convite**, selecione o arquivo recebido e confira o endereço do servidor. O cliente pode conversar sem instalar Node.js ou Bun. Esta versão de teste é distribuída sem assinatura Authenticode.
+Baixe o executável da [release de teste para Windows](https://github.com/Gabriel-Komunick/openbot/releases/tag/cliente-windows-0.82.1-1). Abra o instalador e inicie **OpenBot Cliente**. Na tela de entrada, escolha **Bot do administrador → Abrir convite**, selecione o arquivo recebido e confira o endereço do servidor. O cliente pode conversar sem instalar Node.js ou Bun. Esta versão de teste é distribuída sem assinatura Authenticode.
 
 Para o administrador, o script da ponte está em `resources\managed-agent\host.mjs` dentro da pasta instalada. Os comandos de administração precisam de Node.js 24 ou superior no host. No Windows, a ponte procura o perfil em `%APPDATA%\OpenBot Cliente`.
 
@@ -29,7 +29,21 @@ bun run dev
 
 Consulte o [README do OpenBot](../README.md) para os pré-requisitos do provedor e o [guia de hospedagem própria](self-hosting.md) para os serviços de conta. O modo de desenvolvimento usa um perfil separado. Para conversar pelo convite na tela de entrada, o cliente precisa conectar-se apenas ao servidor do bot.
 
-## Preparar o bot no administrador
+## Painel do administrador
+
+Instale a versão 0.82.1 no computador que vai hospedar o agente. Entre no OpenBot com seu e-mail e conecte sua conta Codex ou Claude nas configurações de provedores. Abra **Painel do administrador** pelo ícone de maleta na barra lateral do espaço local. Na tela de entrada, o botão do painel explica como entrar.
+
+1. Em **Escolher existente**, selecione o agente. Em **Criar agente**, preencha o nome e a função, escolha o modelo da sua conta e clique em **Criar agente**. O painel seleciona o novo agente.
+2. Clique em **Autorizar scripts locais** se o agente exigir essa permissão. A autorização vale para esse agente no OpenBot.
+3. Escolha a conexão e clique em **Iniciar conexão**. **Internet • endereço temporário** cria uma URL de teste usando Cloudflare no Windows x64. **Teste neste computador** usa o endereço local. Para um endereço permanente, escolha **Meu domínio HTTPS** e informe o domínio que você encaminhou para a ponte conforme o exemplo abaixo.
+4. Informe o e-mail ou identificador do cliente e clique em **Salvar convite**. Escolha um nome novo com a extensão `.openbot-agent`. Envie o arquivo em particular junto com o instalador. O cliente abre **Bot do administrador → Abrir convite**.
+5. Feche a janela do painel se quiser. Mantenha o aplicativo aberto e a conta do administrador conectada enquanto o cliente conversa. **Parar conexão** interrompe o atendimento. Para um endereço temporário novo, emita outro convite. Para um domínio fixo ou um teste local, iniciar a mesma conexão restaura o uso dos convites anteriores.
+
+**Convites ativos** mostra os clientes e seus agentes. **Revogar** cancela um acesso. Salvar outro convite para o mesmo identificador pede confirmação antes de substituir o anterior. O primeiro administrador que inicia a ponte pelo painel vincula a hospedagem a sua conta neste perfil do Windows.
+
+A ponte e o conector estão incluídos no instalador. O uso do painel dispensa a instalação de Node.js e comandos no terminal. O endereço temporário é destinado a testes e depende da disponibilidade do Cloudflare. [Documentação dos túneis temporários](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+
+## Preparar o bot no administrador pela linha de comando
 
 1. Abra o fork no host, conecte o provedor e crie ou escolha o agente que deseja enviar. Esta versão implementa as respostas gerenciadas para Codex e Claude. Selecione a conta que pode custear o uso de terceiros nos termos do seu contrato.
 2. Defina o nome, a descrição, o modelo e as instruções. A conversa compartilhada usa o modo de resposta sem ferramentas do provedor e o histórico daquele destinatário. Os chats particulares do administrador ficam fora do contexto enviado.

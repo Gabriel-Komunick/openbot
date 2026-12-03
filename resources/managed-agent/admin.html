@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenBot</title><link rel="stylesheet" href="/admin.css"><script type="module" src="/admin.js"></script></head>
+<body><main>
+  <header><h1 data-text="title"></h1><p data-text="description"></p></header>
+  <p id="locked" hidden></p>
+  <form id="panel" hidden>
+    <section><div class="heading"><h2 data-text="agent"></h2><button type="button" id="refresh" class="quiet" data-text="refresh"></button></div>
+      <div class="tabs"><button type="button" id="choose" data-text="choose" aria-pressed="true"></button><button type="button" id="new" data-text="create" aria-pressed="false"></button></div>
+      <div id="selection"><select id="agent" data-label="agent"></select><p id="empty" data-text="emptyAgents" hidden></p><button type="button" id="enable" data-text="enable" hidden></button></div>
+      <div id="creation" hidden><label><span data-text="name"></span><input id="name" maxlength="80"></label>
+        <label><span data-text="descriptionLabel"></span><textarea id="description" rows="2" maxlength="2000"></textarea></label>
+        <label><span data-text="model"></span><select id="model"></select></label><p id="no-model" data-text="noModels" hidden></p>
+        <button id="create" type="button" data-text="create"></button></div>
+    </section>
+    <section><div class="heading"><h2 data-text="connection"></h2><span id="status"></span></div>
+      <select id="mode" data-label="connection"><option value="temporary" data-text="temporary"></option><option value="domain" data-text="domain"></option><option value="local" data-text="local"></option></select>
+      <label id="domain-field" hidden><span data-text="domainLabel"></span><input id="domain" type="url" placeholder="https://agentes.example.com"></label>
+      <p id="help"></p><output id="origin" hidden></output><button type="button" id="connect"></button>
+    </section>
+    <section><label for="recipient" class="section-label" data-text="recipient"></label>
+      <input id="recipient" maxlength="254" required autocomplete="off"><p data-text="keepOpen"></p>
+      <button id="save" class="primary" type="submit" data-text="save"></button>
+    </section>
+    <section id="grants" hidden><h2 data-text="active"></h2><ul id="recipients"></ul></section>
+  </form>
+  <p id="feedback" role="status" aria-live="polite"></p><button id="close" type="button" data-text="close" hidden></button>
+</main></body></html>

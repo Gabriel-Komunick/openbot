@@ -15,6 +15,7 @@ export interface AppPort {
   openExternal: OpenBotDesktopApi["openExternal"];
   getSentMessageStats: OpenBotDesktopApi["getSentMessageStats"];
   openAssignedAgent: OpenBotDesktopApi["openAssignedAgent"];
+  openInvitationAdmin: OpenBotDesktopApi["openInvitationAdmin"];
   reportRendererTiming: OpenBotDesktopApi["reportRendererTiming"];
   openUrl: OpenBotDesktopApi["openUrl"];
   openChatWindow: OpenBotDesktopApi["openChatWindow"];

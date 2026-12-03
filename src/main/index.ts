@@ -1,3 +1,4 @@
+import { invitationAccountChanged, stopInvitationHost } from "../../resources/managed-agent/admin-window.mjs";
 import { uptime } from "node:os";
 import { join, resolve } from "node:path";
 import { parseInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
@@ -907,6 +908,7 @@ function registerIpcHandlers({
       analyticsInstallId,
       dynamicIslandAvailable: dynamicIsland.available,
       getMainWindow: getDialogParent,
+      invitationAccount: () => centralAuthPrincipalId(centralAuth.getState()),
       isMainWindow: (sender) => {
         const window = windowHolder.current;
         return window !== null && !window.isDestroyed() && window.webContents === sender;
@@ -1305,6 +1307,7 @@ function centralAuthPrincipalId(state: CentralAuthState): string | null {
 }
 
 function forwardCentralAuth(state: CentralAuthState): void {
+  invitationAccountChanged(centralAuthPrincipalId(state));
   if (localServerChild) return;
   const automaticSignIn =
     previousCentralAuthStatus === null ||
@@ -2130,6 +2133,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", (event) => {
+  stopInvitationHost();
   if (systemSessionEnding) recordExit("session_end");
   hideExceptionErrorBox();
   isQuitting = true;

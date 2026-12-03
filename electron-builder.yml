@@ -139,6 +139,8 @@ win:
       to: remote-desktop-runtime
     - from: build/cua-driver/win32/x64
       to: cua-driver/win32/x64
+    - from: .openbot-build/managed-tunnel
+      to: managed-tunnel
   target:
     - target: nsis
       arch:

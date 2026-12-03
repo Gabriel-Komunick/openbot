@@ -2,6 +2,8 @@
 
 In this fork, messages sent in the Assigned agent window go to the administrator's host over HTTPS and to the provider configured for that agent. The administrator's bridge stores each recipient's conversation in its own SQLite history. The invitation grants access to that conversation. Reissuing or revoking it ends access to the old history. The desktop can use system encryption to save the invitation in its profile. [Assigned agent setup](docs/cliente-gerenciado.md)
 
+If the administrator starts a temporary internet connection in the panel, Cloudflare terminates HTTPS and forwards invitation requests to the local bridge. Those requests carry the invitation token and conversation text. The connector stops when the administrator signs out, stops the connection, or quits the application. A custom HTTPS domain uses the proxy that the administrator operates.
+
 OpenBot is local-first, but it is not offline-only. Agent workspaces, conversations, attachments,
 browser data, and team data stay on the computer that runs OpenBot. The one exception is the
 encrypted copy that the signed-in mobile app keeps of what it shows (see the mobile section below).

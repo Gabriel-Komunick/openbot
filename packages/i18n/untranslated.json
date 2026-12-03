@@ -1,5 +1,6 @@
 {
   "menu.assignedAccount": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
+  "menu.invitationAdmin": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
   "menu.assignedAgent": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
   "menu.assignedConnect": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
   "menu.assignedEmpty": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],

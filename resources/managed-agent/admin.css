@@ -1,0 +1,152 @@
+:root {
+  color-scheme: light dark;
+  font:
+    15px / 1.45 "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: CanvasText;
+  background: Canvas;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 680px;
+  margin: auto;
+  padding: 30px 32px 36px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+header p {
+  margin: 4px 0 24px;
+}
+h2,
+.section-label {
+  font-size: 17px;
+  font-weight: 650;
+  margin: 0;
+}
+p {
+  color: GrayText;
+  margin: 8px 0;
+}
+section {
+  padding: 17px 0 20px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+}
+.heading,
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.heading {
+  margin-bottom: 10px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 35%, Canvas);
+  border-radius: 6px;
+  background: Field;
+  color: FieldText;
+}
+button {
+  border: 1px solid color-mix(in srgb, CanvasText 28%, Canvas);
+  background: ButtonFace;
+  color: ButtonText;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+.tabs button {
+  background: Canvas;
+  border-color: transparent;
+}
+.tabs [aria-pressed="true"] {
+  background: ButtonFace;
+  border-color: GrayText;
+}
+.quiet {
+  padding: 3px 8px;
+}
+.primary {
+  background: Highlight;
+  color: HighlightText;
+  border-color: Highlight;
+  font-weight: 600;
+}
+output {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+#status {
+  font-size: 13px;
+  color: GrayText;
+}
+#status[data-online="true"] {
+  color: LinkText;
+}
+#enable,
+#create {
+  margin-top: 8px;
+}
+ul {
+  padding: 0;
+}
+li {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+#feedback {
+  position: sticky;
+  bottom: 0;
+  background: Canvas;
+  color: CanvasText;
+  font-weight: 600;
+}
+#feedback:not(:empty) {
+  padding: 0.6rem;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+}
+[hidden] {
+  display: none !important;
+}
