@@ -9,7 +9,29 @@ const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { promisify } = require("node:util");
-const { chromium } = require("playwright-core");
+
+async function connectTarget(target) {
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  const { promise, resolve, reject } = Promise.withResolvers();
+  ws.addEventListener("open", resolve, { once: true });
+  ws.addEventListener("error", reject, { once: true });
+  await promise;
+  let serial = 0;
+  const replies = new Map();
+  ws.addEventListener("message", ({ data }) => {
+    const reply = JSON.parse(data);
+    replies.get(reply.id)?.(reply);
+    replies.delete(reply.id);
+  });
+  return async expression => {
+    const id = ++serial;
+    const reply = new Promise(done => replies.set(id, done));
+    ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
+    const msg = await reply;
+    if (msg.error || msg.result?.exceptionDetails) throw Error(JSON.stringify(msg.error ?? msg.result.exceptionDetails));
+    return msg.result.result.value;
+  };
+}
 
 async function waitFor(get, label, app) {
   for (let n = 0; n < 240; n++) {
@@ -45,48 +67,53 @@ async function test() {
   await writeFile(invite, JSON.stringify({ version: 1, origin, token }));
   const app = spawn(path.join(process.env.CLIENT_INSTALL, "OpenBot Cliente.exe"), [
     "--user-data-dir=" + profile, "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", "--lang=en-US",
-  ], { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
-  let stderr = "";
-  app.stderr.on("data", chunk => { stderr = (stderr + chunk).slice(-4000); });
-  let browser;
+  ], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  let startup = "";
+  const log = chunk => { startup = (startup + chunk).slice(-90000); };
+  app.stderr.on("data", log);
+  app.stdout.on("data", log);
+  let targets = [];
   try {
     const port = await waitFor(async () => (await readFile(path.join(profile, "DevToolsActivePort"), "utf8").catch(() => "")).split(/\r?\n/)[0], "app startup", app);
-    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const pages = () => browser.contexts().flatMap(context => context.pages());
-    const main = await waitFor(() => pages().find(page => page.url().startsWith("openbot-app://app/index.html")), "main window", app);
+    const page = async (prefix, label) => connectTarget(await waitFor(async () => {
+      targets = await fetch("http://127.0.0.1:" + port + "/json/list").then(res => res.json());
+      return targets.find(target => target.url.startsWith(prefix));
+    }, label, app));
+    const main = await page("openbot-app://app/index.html", "main window");
     console.log("Main application window loaded.");
-    const enter = main.getByRole("button", { name: "Assigned agent", exact: true });
-    const language = main.locator(".language-wheel-continue");
-    await waitFor(async () => await enter.isVisible() || await language.isVisible(), "language or login screen", app);
-    if (await language.isVisible()) await language.click();
-    await enter.click({ timeout: 60000 });
+    const assigned = `Array.from(document.querySelectorAll("button")).find(el => el.textContent.trim() === "Assigned agent" && el.checkVisibility({visibilityProperty:true}))`;
+    const language = 'document.querySelector(".language-wheel-continue")';
+    await waitFor(() => main(`Boolean(${language} || ${assigned})`), "language or login screen", app);
+    await main(`${language}?.click()`);
+    await waitFor(() => main(`Boolean(${assigned})`), "assigned agent button", app);
+    await main(`(${assigned}).click()`);
     console.log("Opened the assigned agent from the login screen.");
-    const guest = await waitFor(() => pages().find(page => page.url().startsWith("https://assigned-agent.invalid/")), "assigned agent window", app);
-    await guest.getByRole("button", { name: "Open invitation" }).click();
+    const guest = await page("https://assigned-agent.invalid/", "assigned agent window");
+    await waitFor(() => guest('document.querySelector("#import")?.textContent === "Open invitation"'), "open invitation button", app);
+    await guest('document.querySelector("#import").click()');
     console.log("Opened the native invitation picker.");
     await promisify(execFile)("powershell.exe", [
       "-NoProfile", "-NonInteractive", "-File", path.join(__dirname, "test-invitation-dialogs.ps1"),
       "-ApplicationPid", String(app.pid), "-Invitation", invite, "-Origin", origin,
     ], { windowsHide: true, timeout: 60000 });
-    await guest.getByRole("heading", { name: "Test agent" }).waitFor();
-    await guest.locator("textarea").fill("Test from the installed client");
-    await guest.locator("#send").click();
-    await guest.getByText("Installer verified", { exact: true }).waitFor();
+    await waitFor(() => guest('document.querySelector("h1")?.textContent === "Test agent"'), "assigned agent name", app);
+    await guest('document.querySelector("textarea").value = "Test from the installed client"; document.querySelector("#send").click()');
+    await waitFor(() => guest('document.querySelector(".answer")?.textContent === "Installer verified"'), "reply", app);
     assert.equal(turns.length, 1);
     assert.equal(turns[0].question, "Test from the installed client");
     console.log("Installed application opened a real invitation and exchanged messages with the test host.");
   } catch (error) {
-    for (const context of browser?.contexts() ?? []) {
-      for (const page of context.pages()) {
-        console.error(page.url(), (await page.locator("body").innerText({ timeout: 2000 }).catch(() => "")).slice(0, 900));
-        for (const item of await page.pageErrors().catch(() => [])) console.error(item.message);
+    for (const target of targets) {
+      console.error(target.type, target.url);
+      if (target.url.startsWith("openbot-app://app/index") || target.url.startsWith("https://assigned-agent.invalid/")) {
+        const evaluate = await connectTarget(target);
+        console.error(await evaluate('document.body?.innerText.slice(0, 1000)'));
       }
     }
-    console.error(stderr.replaceAll(token, "[test invitation]"));
+    console.error(startup.replaceAll(token, "[test invitation]").split(/\r?\n/).filter(line => /window|renderer|startup|failed|error|crash/i.test(line)).slice(-70).join("\n"));
     throw error;
   } finally {
     if (app.exitCode === null) await promisify(execFile)("taskkill.exe", ["/pid", String(app.pid), "/t", "/f"]).catch(() => {});
-    await browser?.close().catch(() => {});
     server.closeAllConnections();
     server.close();
   }

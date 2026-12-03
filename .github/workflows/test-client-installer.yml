@@ -44,13 +44,10 @@ jobs:
       - name: Open the invitation in the installed application
         shell: pwsh
         run: |
-          $deps = Join-Path $env:RUNNER_TEMP 'client-smoke-deps'
-          npm install --prefix $deps --no-audit --no-fund --ignore-scripts playwright-core@1.64.1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $env:NODE_PATH = Join-Path $deps 'node_modules'
           node scripts/test-installed-client.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Uninstall
+        if: ${{ !cancelled() && env.CLIENT_INSTALL != '' }}
         shell: pwsh
         run: |
           $uninstaller = Get-Item -LiteralPath (Join-Path $env:CLIENT_INSTALL 'Uninstall OpenBot Cliente.exe')
