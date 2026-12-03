@@ -131,7 +131,7 @@ function context(turns, question) {
   return earlier;
 }
 
-export function createManagedServer(db, upstream = callOpenBot) {
+export function createManagedServer(db, upstream = callOpenBot, ready = () => true) {
   const lookup = db.prepare("SELECT agent,channel FROM recipients WHERE token_hash=?");
   const expire = db.prepare("UPDATE turns SET status='failed' WHERE channel=? AND status='pending' AND started<?");
   return createServer(async (req, res) => {
@@ -145,6 +145,7 @@ export function createManagedServer(db, upstream = callOpenBot) {
     };
     try {
       if (req.url !== "/v1/assigned-agent" || !["GET", "POST"].includes(req.method)) return send(404, {});
+      if (!ready()) return send(503, {});
       const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? "");
       const hash = match && digest(match[1]);
       const assignment = hash && lookup.get(hash);

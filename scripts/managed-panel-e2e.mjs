@@ -16,6 +16,7 @@ async function main() {
   const load = (name) => import(pathToFileURL(join(resources, "managed-agent", name)).href);
   const { openInvitationAdmin, invitationAccountChanged, stopInvitationHost } = await load("admin-window.mjs");
   const { openStore, grant } = await load("host.mjs");
+  const { InvitationHost } = await load("admin-host.mjs");
   let account = "owner";
   const agents = [{ id: "previous", name: "Existing agent", provider: "codex", enabled: true }];
   const options = {
@@ -80,6 +81,26 @@ async function main() {
     let cancelSave = false;
     dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
     dialog.showSaveDialog = async () => ({ canceled: cancelSave, filePath: destination });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [legacy] });
+    const probe = new InvitationHost({ profile: root, account: () => "other-user" });
+    assert.deepEqual(probe.status("other-user").recipients, []);
+    await assert.rejects(
+      probe.revoke("other-user", "previous-client", async () => true),
+      /startFirst/,
+    );
+    await assert.rejects(probe.start("other-user", "local", ""), /legacyProof/);
+    const blocker = createServer();
+    blocker.listen(8787, "127.0.0.1");
+    await once(blocker, "listening");
+    try {
+      const { token } = JSON.parse(await readFile(legacy, "utf8"));
+      await assert.rejects(probe.start("other-user", "local", "", [token]), /portInUse/);
+      assert.equal(probe.status("other-user").bound, false);
+    } finally {
+      await new Promise((resolve) => blocker.close(resolve));
+      probe.db.close();
+    }
+    report.unclaimedUpgradeAndFailedStartProtected = true;
     openInvitationAdmin(options, resources);
     const window = BrowserWindow.getAllWindows()[0];
     window.hide();
@@ -142,6 +163,31 @@ async function main() {
       "other account blocked",
     );
     report.signOutAndOwnerIsolation = true;
+    account = "owner";
+    openInvitationAdmin(options, resources);
+    const returned = BrowserWindow.getAllWindows()[0];
+    await wait(
+      () => returned.webContents.executeJavaScript('Boolean(document.querySelector("#recipients li button"))'),
+      "owner can return",
+    );
+    await returned.webContents.executeJavaScript('document.querySelector("#recipients li button").click()');
+    await wait(
+      () => returned.webContents.executeJavaScript('document.querySelector("#release")?.hidden === false'),
+      "owner can unlink",
+    );
+    await returned.webContents.executeJavaScript('document.querySelector("#release").click()');
+    await wait(
+      () => returned.webContents.executeJavaScript('document.querySelector("#release").hidden'),
+      "owner unlinked",
+    );
+    account = "second-account";
+    openInvitationAdmin(options, resources);
+    const successor = BrowserWindow.getAllWindows()[0];
+    await wait(
+      () => successor.webContents.executeJavaScript('document.querySelector("#panel")?.hidden === false'),
+      "next account can configure",
+    );
+    report.unlinkedProfileCanBeReused = true;
     const output = resolve(".openbot-build/managed-panel-e2e.json");
     await mkdir(resolve(".openbot-build"), { recursive: true });
     await writeFile(output, JSON.stringify(report, null, 2));

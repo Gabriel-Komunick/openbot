@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, session } from "electron";
 import { InvitationHost } from "./admin-host.mjs";
@@ -144,8 +144,35 @@ export function openInvitationAdmin(
             await options.enable(agent.id);
           }
           return reply({});
-        case "/start":
-          return reply({ origin: await host.start(owner, data.mode, data.domain) });
+        case "/start": {
+          const tokens = [];
+          if (host.status(owner).legacy) {
+            if (!(await confirm(text.legacyHelp))) return reply({});
+            const selected = await dialog.showOpenDialog(window, {
+              title: text.legacyTitle,
+              properties: ["openFile", "multiSelections"],
+              filters: [{ name: "OpenBot", extensions: ["openbot-agent"] }],
+            });
+            if (selected.canceled) return reply({});
+            for (const path of selected.filePaths) {
+              const file = await open(path, "r");
+              try {
+                const { size } = await file.stat();
+                if (size > 8192) throw Error("legacyProof");
+                const invitation = JSON.parse(await file.readFile("utf8"));
+                if (invitation.version !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(invitation.token))
+                  throw Error("legacyProof");
+                tokens.push(invitation.token);
+              } finally {
+                await file.close();
+              }
+            }
+          }
+          return reply({ origin: await host.start(owner, data.mode, data.domain, tokens) });
+        }
+        case "/release":
+          if (await confirm(text.releaseConfirm)) host.release(owner);
+          return reply({});
         case "/stop":
           if (await confirm(text.stopConfirm)) {
             host.requireAccount(owner);

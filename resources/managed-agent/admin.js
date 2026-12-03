@@ -68,6 +68,7 @@ async function refresh() {
   if (state.mode) el("mode").value = state.mode;
   else if (el("mode").value === "temporary" && !state.temporaryAvailable) el("mode").value = "domain";
   el("grants").hidden = !state.recipients.length;
+  el("release").hidden = !state.bound || Boolean(state.mode) || Boolean(state.recipients.length);
   el("recipients").replaceChildren(
     ...state.recipients.map(({ recipient, agent }) => {
       const row = document.createElement("li");
@@ -142,6 +143,7 @@ el("create").onclick = () =>
     return { id, message: text.created };
   });
 el("enable").onclick = () => action(() => post("enable", { agent: el("agent").value }));
+el("release").onclick = () => action(() => post("release", {}));
 el("connect").onclick = () =>
   action(() =>
     state.mode

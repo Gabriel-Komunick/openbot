@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { dirname, join } from "node:path";
 import { callOpenBot, createManagedServer, grant, openStore } from "./host.mjs";
@@ -19,7 +20,7 @@ export class InvitationHost {
     if (!owner || this.account() !== owner) throw failure("signIn");
   }
 
-  database(owner, claim = false) {
+  database(owner) {
     this.requireAccount(owner);
     if (!this.db) {
       this.db = openStore(join(this.profile, "managed-agent", "access.sqlite"));
@@ -27,7 +28,6 @@ export class InvitationHost {
         "CREATE TABLE IF NOT EXISTS panel_owner(singleton INTEGER PRIMARY KEY CHECK(singleton=1), account TEXT NOT NULL)",
       );
     }
-    if (claim) this.db.prepare("INSERT OR IGNORE INTO panel_owner(singleton, account) VALUES(1, ?)").run(owner);
     const row = this.db.prepare("SELECT account FROM panel_owner WHERE singleton=1").get();
     if (row && row.account !== owner) throw failure("ownerOnly");
     return this.db;
@@ -35,15 +35,24 @@ export class InvitationHost {
 
   status(owner) {
     const db = this.database(owner);
+    const bound = Boolean(db.prepare("SELECT 1 FROM panel_owner").get());
     return {
+      bound,
+      legacy: !bound && Boolean(db.prepare("SELECT 1 FROM recipients LIMIT 1").get()),
       mode: this.active?.mode ?? "",
       origin: this.active?.origin ?? "",
       temporaryAvailable: Boolean(this.tunnelBinary),
-      recipients: db.prepare("SELECT recipient, agent FROM recipients ORDER BY recipient").all(),
+      recipients: bound ? db.prepare("SELECT recipient, agent FROM recipients ORDER BY recipient").all() : [],
     };
   }
 
-  async start(owner, mode, domain) {
+  checkLegacy(db, proofs) {
+    if (db.prepare("SELECT 1 FROM panel_owner").get()) return;
+    const rows = db.prepare("SELECT token_hash FROM recipients").all();
+    if (rows.some((row) => !proofs.has(row.token_hash))) throw failure("legacyProof");
+  }
+
+  async start(owner, mode, domain, tokens = []) {
     if (this.active) throw failure("alreadyStarted");
     if (!["local", "temporary", "domain"].includes(mode)) throw failure("invalidMode");
     if (mode === "temporary" && !this.tunnelBinary) throw failure("tunnelUnavailable");
@@ -56,18 +65,24 @@ export class InvitationHost {
       }
       if (url.protocol !== "https:" || url.origin !== domain) throw failure("domainInvalid");
     }
-    const db = this.database(owner, true);
+    const db = this.database(owner);
+    const proofs = new Set(tokens.map((token) => createHash("sha256").update(token).digest("hex")));
+    this.checkLegacy(db, proofs);
     const session = { owner, mode, origin: "", tunnel: null, server: null };
     const check = () => {
       this.requireAccount(owner);
       if (this.active !== session) throw failure("stopped");
     };
-    const server = createManagedServer(db, async (path, body) => {
-      check();
-      const result = await this.upstream(path, body);
-      check();
-      return result;
-    });
+    const server = createManagedServer(
+      db,
+      async (path, body) => {
+        check();
+        const result = await this.upstream(path, body);
+        check();
+        return result;
+      },
+      () => session.ready && this.active === session && this.account() === owner,
+    );
     session.server = server;
     this.active = session;
     try {
@@ -78,6 +93,17 @@ export class InvitationHost {
       session.origin =
         mode === "temporary" ? await this.openTunnel(session, local) : mode === "domain" ? domain : local;
       check();
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        this.database(owner);
+        this.checkLegacy(db, proofs);
+        db.prepare("INSERT OR IGNORE INTO panel_owner(singleton, account) VALUES(1, ?)").run(owner);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+      session.ready = true;
       return session.origin;
     } catch (error) {
       if (this.active === session) this.stop();
@@ -183,10 +209,21 @@ export class InvitationHost {
 
   async revoke(owner, recipient, confirm) {
     const db = this.database(owner);
+    if (!db.prepare("SELECT 1 FROM panel_owner WHERE account=?").get(owner)) throw failure("startFirst");
     const previous = db.prepare("SELECT channel FROM recipients WHERE recipient=?").get(recipient);
     if (previous && (await confirm(recipient))) {
       this.requireAccount(owner);
       db.prepare("DELETE FROM recipients WHERE recipient=? AND channel=?").run(recipient, previous.channel);
     }
+  }
+
+  release(owner) {
+    const db = this.database(owner);
+    if (
+      this.active ||
+      !db.prepare("DELETE FROM panel_owner WHERE account=? AND NOT EXISTS (SELECT 1 FROM recipients)").run(owner)
+        .changes
+    )
+      throw failure("releaseBlocked");
   }
 }

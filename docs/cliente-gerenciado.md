@@ -16,7 +16,7 @@ O cliente abre **Bot do administrador** na tela de entrada ou pelo ícone de env
 
 Baixe o executável da [release de teste para Windows](https://github.com/Gabriel-Komunick/openbot/releases/tag/cliente-windows-0.82.1-1). Abra o instalador e inicie **OpenBot Cliente**. Na tela de entrada, escolha **Bot do administrador → Abrir convite**, selecione o arquivo recebido e confira o endereço do servidor. O cliente pode conversar sem instalar Node.js ou Bun. Esta versão de teste é distribuída sem assinatura Authenticode.
 
-Para o administrador, o script da ponte está em `resources\managed-agent\host.mjs` dentro da pasta instalada. Os comandos de administração precisam de Node.js 24 ou superior no host. No Windows, a ponte procura o perfil em `%APPDATA%\OpenBot Cliente`.
+O painel funciona com os componentes do instalador. Para automatizar a administração pela linha de comando, o script opcional fica em `resources\managed-agent\host.mjs` e requer Node.js 24 ou superior. No Windows, a ponte procura o perfil em `%APPDATA%\OpenBot Cliente`.
 
 ### Rodar em desenvolvimento
 
@@ -40,6 +40,8 @@ Instale a versão 0.82.1 no computador que vai hospedar o agente. Entre no OpenB
 5. Feche a janela do painel se quiser. Mantenha o aplicativo aberto e a conta do administrador conectada enquanto o cliente conversa. **Parar conexão** interrompe o atendimento. Para um endereço temporário novo, emita outro convite. Para um domínio fixo ou um teste local, iniciar a mesma conexão restaura o uso dos convites anteriores.
 
 **Convites ativos** mostra os clientes e seus agentes. **Revogar** cancela um acesso. Salvar outro convite para o mesmo identificador pede confirmação antes de substituir o anterior. O primeiro administrador que inicia a ponte pelo painel vincula a hospedagem a sua conta neste perfil do Windows.
+
+Se você já emitia convites na 0.82.0, a primeira ativação do painel solicita os arquivos originais de todos os convites ativos. Selecione-os juntos na janela do Windows para manter os acessos e históricos. Enquanto isso, a ponte anterior continua disponível pela linha de comando. Para trocar a conta administradora, pare a conexão, revogue os convites ativos e clique em **Desvincular minha conta**.
 
 A ponte e o conector estão incluídos no instalador. O uso do painel dispensa a instalação de Node.js e comandos no terminal. O endereço temporário é destinado a testes e depende da disponibilidade do Cloudflare. [Documentação dos túneis temporários](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
