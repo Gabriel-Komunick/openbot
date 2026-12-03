@@ -10,8 +10,8 @@ All notable changes to OpenBot will be documented here. The project follows
 
 - Create or select a Codex or Claude agent in the administrator panel and save a client invitation.
   The panel can start and stop hosting, revoke access, and unlink an administrator account.
-- When moving existing invitations from the 0.82.0 command-line host into the panel, select the
-  original active invitation files at the first start. The assignments and their conversation history are preserved.
+- When moving existing invitations from the 0.82.0 command-line host into the panel, **select the
+  original active invitation files at the first start**. The assignments and their conversation history are preserved.
 
 ## [0.82.0] - 2026-12-02
 

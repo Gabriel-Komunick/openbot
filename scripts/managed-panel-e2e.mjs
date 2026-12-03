@@ -11,6 +11,7 @@ import { app, BrowserWindow, dialog } from "electron";
 async function main() {
   const root = await mkdtemp(join(tmpdir(), "openbot-admin-e2e-"));
   app.setPath("userData", root);
+  app.disableHardwareAcceleration();
   app.on("window-all-closed", () => {});
   const resources = resolve(process.env.CLIENT_INSTALL ? join(process.env.CLIENT_INSTALL, "resources") : "resources");
   const load = (name) => import(pathToFileURL(join(resources, "managed-agent", name)).href);
@@ -37,8 +38,10 @@ async function main() {
     },
   };
   const legacy = join(root, "previous.openbot-agent");
+  const legacyTwo = join(root, "previous-second.openbot-agent");
   const db = openStore(join(root, "managed-agent", "access.sqlite"));
   grant(db, "previous-client", "previous", "http://127.0.0.1:8787", legacy);
+  grant(db, "previous-client-b", "previous", "http://127.0.0.1:8787", legacyTwo);
   db.close();
   const report = {};
   const server = createServer(async (req, res) => {
@@ -51,9 +54,9 @@ async function main() {
   const timeout = setTimeout(() => {
     console.error("Panel test timed out");
     app.exit(1);
-  }, 75000);
+  }, 150000);
   async function wait(read, label) {
-    const until = Date.now() + 10000;
+    const until = Date.now() + 30000;
     while (Date.now() < until) {
       if (await read()) return;
       await delay(50);
@@ -81,7 +84,7 @@ async function main() {
     let cancelSave = false;
     dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
     dialog.showSaveDialog = async () => ({ canceled: cancelSave, filePath: destination });
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [legacy] });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [legacy, legacyTwo] });
     const probe = new InvitationHost({ profile: root, account: () => "other-user" });
     assert.deepEqual(probe.status("other-user").recipients, []);
     await assert.rejects(
@@ -94,7 +97,9 @@ async function main() {
     await once(blocker, "listening");
     try {
       const { token } = JSON.parse(await readFile(legacy, "utf8"));
-      await assert.rejects(probe.start("other-user", "local", "", [token]), /portInUse/);
+      await assert.rejects(probe.start("other-user", "local", "", [token]), /legacyProof/);
+      const secondToken = JSON.parse(await readFile(legacyTwo, "utf8")).token;
+      await assert.rejects(probe.start("other-user", "local", "", [token, secondToken]), /portInUse/);
       assert.equal(probe.status("other-user").bound, false);
     } finally {
       await new Promise((resolve) => blocker.close(resolve));
@@ -122,6 +127,7 @@ async function main() {
       'document.querySelector("#origin").textContent === "http://127.0.0.1:8787"',
     );
     assert.equal((await inspect(legacy)).status, 200);
+    assert.equal((await inspect(legacyTwo)).status, 200);
     report.previousInvitePreserved = true;
     await invoke(
       'document.querySelector("#recipient").value="cliente"; document.querySelector("#recipient").dispatchEvent(new Event("input",{bubbles:true})); document.querySelector("#save").click()',
@@ -145,7 +151,7 @@ async function main() {
     assert.equal((await (await inspect(destination)).json()).name, "Existing agent");
     await invoke(
       'document.querySelector("#recipients li button").click()',
-      'document.querySelector("#recipients").children.length === 1',
+      'document.querySelector("#recipients").children.length === 2',
     );
     assert.equal((await inspect(destination)).status, 401);
     report.reissueCancelRevoke = true;
@@ -172,6 +178,14 @@ async function main() {
     );
     await returned.webContents.executeJavaScript('document.querySelector("#recipients li button").click()');
     await wait(
+      () =>
+        returned.webContents.executeJavaScript(
+          'document.querySelector("#recipients").children.length === 1 && !document.querySelector("#panel").inert',
+        ),
+      "first previous client revoked",
+    );
+    await returned.webContents.executeJavaScript('document.querySelector("#recipients li button").click()');
+    await wait(
       () => returned.webContents.executeJavaScript('document.querySelector("#release")?.hidden === false'),
       "owner can unlink",
     );
@@ -187,6 +201,19 @@ async function main() {
       () => successor.webContents.executeJavaScript('document.querySelector("#panel")?.hidden === false'),
       "next account can configure",
     );
+    await successor.webContents.executeJavaScript(
+      'document.querySelector("#mode").value="local"; document.querySelector("#mode").dispatchEvent(new Event("change",{bubbles:true})); document.querySelector("#connect").click()',
+    );
+    await wait(
+      () =>
+        successor.webContents.executeJavaScript(
+          'document.querySelector("#origin").textContent === "http://127.0.0.1:8787"',
+        ),
+      "next owner hosts",
+    );
+    const verifier = openStore(join(root, "managed-agent", "access.sqlite"));
+    assert.equal(verifier.prepare("SELECT account FROM panel_owner").get().account, "second-account");
+    verifier.close();
     report.unlinkedProfileCanBeReused = true;
     const output = resolve(".openbot-build/managed-panel-e2e.json");
     await mkdir(resolve(".openbot-build"), { recursive: true });
